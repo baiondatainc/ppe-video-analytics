@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  # Backend API
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ppe-detection-api
+    ports:
+      - "8000:8000"
+    environment:
+      - GCP_PROJECT_ID=${GCP_PROJECT_ID:-your-project-id}
+      - GCP_REGION=${GCP_REGION:-us-central1}
+      - VERTEX_ENDPOINT_ID=${VERTEX_ENDPOINT_ID:-}
+      - PORT=8000
+      - BATCH_SIZE=8
+      - CONFIDENCE_THRESHOLD=0.5
+      - LOG_LEVEL=INFO
+      - DEBUG=False
+    volumes:
+      - ./backend/app:/app/app
+      - ${HOME}/.config/gcloud:/root/.config/gcloud:ro
+    depends_on:
+      - redis
+    networks:
+      - ppe-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend UI
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ppe-detection-ui
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - api
+    networks:
+      - ppe-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:80"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Redis (optional for state management)
+  redis:
+    image: redis:7-alpine
+    container_name: ppe-detection-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - ppe-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  redis_data:
+
+networks:
+  ppe-network:
+    driver: bridge

@@ -1,0 +1,17 @@
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.coverage
+.env
+.env.local
+*.log
+.vscode
+.idea
+node_modules
+dist
+.git
+.gitignore
+README.md
+DEPLOYMENT.md
+DEVELOPMENT.md
